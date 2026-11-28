@@ -335,7 +335,17 @@ async def remove_verifier(
             "team_id":     task.get("team_id", ""),
         }}},
     )
-    updated = await update_task(db, task_id, {"verifications": remaining})
+    # Off for good on this task, not only for this round: out of the people
+    # chosen, and remembered as excluded so a chosen team does not bring them
+    # back when the task is resubmitted. Naming them again by hand undoes it.
+    excluded = list(task.get("verify_excluded") or [])
+    if user_id not in excluded:
+        excluded.append(user_id)
+    updated = await update_task(db, task_id, {
+        "verifications": remaining,
+        "verify_users": [u for u in (task.get("verify_users") or []) if u != user_id],
+        "verify_excluded": excluded,
+    })
 
     # Tell the person they are no longer expected to look, so a stale request
     # doesn't sit in their inbox. Never fails the removal.

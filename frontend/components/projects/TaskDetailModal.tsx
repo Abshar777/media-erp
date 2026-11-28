@@ -374,6 +374,8 @@ export function TaskDetailModal({
   const [verifyDirty, setVerifyDirty] = useState(false);
   const verifications = task.verifications ?? [];
   const outstanding = verifications.filter((v) => v.status !== "passed").length;
+  // The round of verification under way was fixed when the task went for review.
+  const inReview = task.status === "pending_review";
 
   // Removing a verifier is an escalation, not a leader action — the leader is
   // the one blocked, so letting them clear it would let them approve alone.
@@ -394,7 +396,16 @@ export function TaskDetailModal({
       },
     });
     setVerifyDirty(false);
-    toast.success("Verifiers saved");
+    // In review the round under way stays as it was: anyone added is asked now,
+    // anyone taken off here is only left out of the next round.
+    const droppedSomeone =
+      (task.verify_users ?? []).some((u) => !verifyUsers.includes(u)) ||
+      (task.verify_teams ?? []).some((t) => !verifyTeams.includes(t));
+    toast.success(
+      inReview && droppedSomeone
+        ? "Saved — this applies from the next review. This review still waits on the people listed above."
+        : "Verifiers saved"
+    );
   }
 
   // Saved as soon as it's picked, like the approver — nothing else to confirm.
@@ -853,6 +864,15 @@ export function TaskDetailModal({
 
                     <div className="space-y-1.5 pt-1">
                       <label className="text-xs font-medium">Verified by</label>
+                      {inReview && verifications.length > 0 && (
+                        <p className="text-[11px] text-muted-foreground">
+                          This review is already under way. Anyone you add here is asked now;
+                          taking someone off here only applies from the next review.{" "}
+                          {canRemoveVerifier
+                            ? "To take someone off this review, use × next to their name."
+                            : "To take someone off this review, ask an Admin or Coordinator."}
+                        </p>
+                      )}
                       <VerifierPicker
                         teams={allTeamsForVerify}
                         people={directory}

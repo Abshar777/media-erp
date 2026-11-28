@@ -1306,6 +1306,10 @@ async def edit_task(
             )
         if verify_users is not None:
             updates["verify_users"] = [u for u in verify_users if u]
+            # Naming someone again by hand undoes an earlier "Remove verifier".
+            excluded = current.get("verify_excluded") or []
+            if any(u in excluded for u in updates["verify_users"]):
+                updates["verify_excluded"] = [x for x in excluded if x not in updates["verify_users"]]
         if verify_teams is not None:
             updates["verify_teams"] = [t for t in verify_teams if t]
 
@@ -1337,11 +1341,40 @@ async def edit_task(
             db, chosen_users, chosen_teams,
             exclude_user_id=current.get("assigned_to", "") or "",
         )
+        # Someone taken off with "Remove verifier" stays off on resubmission,
+        # even when a team they are in is still chosen.
+        excluded = set(updates.get("verify_excluded", current.get("verify_excluded") or []))
+        fresh = [v for v in fresh if v["user_id"] not in excluded]
         merged = workflow.merge_verifications(current.get("verifications") or [], fresh)
         updates["verifications"] = merged
         verifiers_to_notify = [
             v for v in merged if v.get("status") == workflow.VERIFY_PENDING
         ]
+
+    # ── Verifiers changed while the task is already in review (2026-11-28) ────
+    # The round under way was fixed when the task was submitted. People added now
+    # are asked straight away; nobody is taken off this way — clearing the field
+    # here only changes the next round. Taking someone off the round under way is
+    # "Remove verifier" (Admin, Coordinator, Super Admin), so a leader cannot drop
+    # the checker and approve alone.
+    elif (
+        cur_status == "pending_review"
+        and new_status in (None, "pending_review")
+        and (verify_users is not None or verify_teams is not None)
+    ):
+        chosen_users = updates.get("verify_users", current.get("verify_users") or [])
+        chosen_teams = updates.get("verify_teams", current.get("verify_teams") or [])
+        fresh = await workflow.resolve_verifiers(
+            db, chosen_users, chosen_teams,
+            exclude_user_id=current.get("assigned_to", "") or "",
+        )
+        excluded = set(updates.get("verify_excluded", current.get("verify_excluded") or []))
+        existing = current.get("verifications") or []
+        have = {v.get("user_id") for v in existing}
+        added = [v for v in fresh if v["user_id"] not in have and v["user_id"] not in excluded]
+        if added:
+            updates["verifications"] = existing + added
+            verifiers_to_notify = added
 
     task = await update_task(db, task_id, updates)
     if not task:
