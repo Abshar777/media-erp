@@ -86,3 +86,6 @@ Always use `app.dependency_overrides[get_db] = fn` — never `patch()` on a `Dep
 
 ### Meta ad accounts — /api/v1/meta/* (2026-12-22)
 - **Chain:** `get_current_user`, then the service's own check on every route — never sign-in alone. View / sync: `can_view` = Super Admin, Admin, Coordinator, or a role with `meta_accounts.view` (new module in `models/role.py` `MODULES`). Connect / disconnect: `is_super_admin` only (system role "Super Admin"). Refusals are `error_response(…, 403)`, not an exception.
+
+### Meta campaigns, ad sets, ads (2026-12-23)
+- `POST /meta/accounts/{id}/sync`, `GET /meta/accounts/{id}/campaigns`, `/meta/campaigns/{id}/adsets`, `/meta/adsets/{id}/ads`: `get_current_user`, then the same `can_view` check as the ad accounts.

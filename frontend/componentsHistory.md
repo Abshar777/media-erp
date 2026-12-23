@@ -603,3 +603,6 @@ end-to-end, not just "the socket reconnects."
 - `components/meta-accounts/MetaAccountDetail.tsx`: one account in the house `ModalShell` — money (spent, cap, left before the cap, bill due, paid by), account (business, time zone, created, last read), link to Ads Manager.
 - `components/meta-accounts/MetaStatusChip.tsx`: status chip with an icon (ok / attention / closed / no longer shared).
 - Sidebar: "Meta Accounts" (`Landmark`) — admin roles or `meta_accounts.view`. `types/role.ts`: module `meta_accounts` ("Meta Ad Accounts").
+
+### Inside a Meta ad account (2026-12-23)
+- `app/(dashboard)/meta-accounts/[id]/page.tsx`: campaigns → ad sets → ads, one page; the place is in the address (`?campaign=&adset=`). Breadcrumb, Sync now, status filters, search, paging, Meta's reasons for problems, ad thumbnail with an icon fallback. Linked from the account list and from `MetaAccountDetail`.

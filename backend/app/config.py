@@ -124,6 +124,7 @@ class Settings(BaseSettings):
     meta_graph_version: str = "v27.0"
     meta_graph_base_url: str = "https://graph.facebook.com"
     meta_sync_minutes: int = 60          # how often ad accounts are re-read
+    meta_structure_minutes: int = 180    # how often each account's campaigns, ad sets and ads are re-read
 
     # ── Instagram ─────────────────────────────────────────────────────────────
     instagram_redirect_uri: str = ""        # auto-derived if empty

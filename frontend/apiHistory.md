@@ -128,3 +128,6 @@
 - **Hooks:** `useMetaConnection()` → GET /meta/connection (`["meta","connection"]`); `useMetaAccounts()` → GET /meta/accounts (`["meta","accounts"]`); `useConnectMeta()` → PUT /meta/connection `{token}`; `useDisconnectMeta()` → DELETE /meta/connection; `useSyncMeta()` → POST /meta/sync. Mutations invalidate `["meta"]`. Queries don't retry a 403.
 - **Helpers:** `metaMoney(minor, currency, offset)` (whole minor units → "₹16,200.32"), `utcOffsetLabel(5.5)` → "UTC+5:30", `statusOf(error)`.
 - **Purpose:** the company's read-only Meta connection and its ad accounts. The token is sent once on connect and never comes back.
+
+### Meta campaigns, ad sets, ads (2026-12-23)
+- **File:** `hooks/useMetaAccounts.ts` — `useMetaLevel(level, parentId, {q, bucket, page})` → GET campaigns / adsets / ads (`["meta","level",…]`; asks again every 3 s while `sync.syncing`); `useSyncMetaAccount(accountId)` → POST /meta/accounts/{id}/sync; `metaWords("OUTCOME_LEADS")` → "Leads".

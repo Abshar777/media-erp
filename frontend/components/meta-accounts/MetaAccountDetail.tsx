@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, Landmark } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, ExternalLink, Landmark } from "lucide-react";
 import { ModalShell } from "@/components/ad-reports/ModalShell";
 import { fmtDate, fmtDateTime } from "@/lib/datetime";
 import { type MetaAccount, metaMoney, utcOffsetLabel } from "@/hooks/useMetaAccounts";
@@ -77,6 +78,10 @@ export function MetaAccountDetail({ account, onClose }: { account: MetaAccount |
             Meta counts each day in the account&apos;s own time zone, and all amounts are in the account&apos;s currency.
           </p>
 
+          <Link href={`/meta-accounts/${a.id}`}
+            className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-primary hover:underline">
+            Campaigns, ad sets and ads <ChevronRight className="size-3.5" />
+          </Link>
           {a.ads_manager_url && (
             <a href={a.ads_manager_url} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-primary hover:underline">

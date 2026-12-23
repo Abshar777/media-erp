@@ -556,15 +556,21 @@ def start_meta_accounts_scheduler() -> None:
     """Entry point from main.py lifespan — runs forever in a daemon thread."""
     async def _run():
         from motor.motor_asyncio import AsyncIOMotorClient
+        from app.services import meta_structure_service as structure
         client = AsyncIOMotorClient(settings.mongodb_url)
         db = client[settings.mongodb_db_name]
         await ensure_indexes(db)
+        await structure.ensure_indexes(db)
         while True:
             try:
                 if await run_due(db):
                     logger.info("Meta ad accounts read from Meta (scheduled)")
             except Exception as exc:
                 logger.error("Meta ad account scheduler tick failed: %s", type(exc).__name__)
+            try:
+                await structure.run_due(db)
+            except Exception as exc:
+                logger.error("Meta campaign scheduler tick failed: %s", type(exc).__name__)
             await asyncio.sleep(POLL_SECONDS)
 
     try:

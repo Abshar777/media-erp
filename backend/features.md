@@ -238,6 +238,7 @@ Marks all notifications for the user as read.
 | `meta_connection` | The company's Meta connection: encrypted system-user token, status, last sync, sync claim | single document `_id: "default"` |
 | `meta_ad_accounts` | Ad accounts read from Meta (status, currency, spend, cap, bill due, funding) | `account_id` unique |
 | `meta_sync_runs` | Outcome of each read from Meta | `started_at` (90-day TTL) |
+| `meta_campaigns` / `meta_adsets` / `meta_ads` | What sits inside each Meta ad account (status, budget, dates, creative) | `meta_id` unique; `account_id`+`missing_since`; `campaign_id` / `adset_id` |
 
 ### Meta ad accounts (2026-12-22) — `/api/v1/meta`
 | Method | Path | Who | Purpose |
@@ -248,3 +249,7 @@ Marks all notifications for the user as read.
 | POST | `/meta/sync` | admin roles / `meta_accounts.view` | Read the accounts from Meta now (once a minute at most) |
 | GET | `/meta/accounts` | admin roles / `meta_accounts.view` | Every ad account + summary (`?q=`, `?tone=ok|attention|closed|gone`) |
 | GET | `/meta/accounts/{id}` | admin roles / `meta_accounts.view` | One ad account (`act_N` or `N`) |
+| POST | `/meta/accounts/{id}/sync` | admin roles / `meta_accounts.view` | Start reading its campaigns, ad sets and ads (202; once a minute at most) |
+| GET | `/meta/accounts/{id}/campaigns` | admin roles / `meta_accounts.view` | Its campaigns (`?q=`, `?bucket=attention|active|review|paused|ended|gone`, `?page=`) |
+| GET | `/meta/campaigns/{id}/adsets` | admin roles / `meta_accounts.view` | A campaign's ad sets (same filters) |
+| GET | `/meta/adsets/{id}/ads` | admin roles / `meta_accounts.view` | An ad set's ads (same filters) |

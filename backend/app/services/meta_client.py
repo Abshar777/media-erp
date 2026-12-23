@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 
 TIMEOUT = httpx.Timeout(20.0, connect=8.0)
 PAGE_SIZE = 100
+SMALL_PAGE = 25
 MAX_PAGES = 50            # 5,000 ad accounts — far beyond any real business; stops a paging loop
 
 # What is read for each ad account. All of it is plain account detail; none of
@@ -39,6 +40,11 @@ ACCOUNT_FIELDS = ",".join([
     "business{id,name}", "funding_source_details", "is_prepay_account", "min_daily_budget",
     "business_country_code", "end_advertiser_name", "created_time", "owner", "age",
 ])
+
+_COMMON = "id,name,status,effective_status,created_time,updated_time,issues_info"
+CAMPAIGN_FIELDS = _COMMON + ",objective,daily_budget,lifetime_budget,budget_remaining,start_time,stop_time"
+ADSET_FIELDS = _COMMON + ",campaign_id,optimization_goal,daily_budget,lifetime_budget,budget_remaining,start_time,end_time"
+AD_FIELDS = _COMMON + ",campaign_id,adset_id,ad_review_feedback,creative{id,thumbnail_url,title,body,object_type}"
 
 _TOKEN_CODES = {102, 190, 458, 459, 460, 463, 464, 467}
 _PERMISSION_CODES = {3, 10, 200, 273, 294}
@@ -133,28 +139,69 @@ async def identify(token: str, client: httpx.AsyncClient | None = None) -> dict:
             await client.aclose()
 
 
+async def _list_all(client: httpx.AsyncClient, path: str, token: str, params: dict, page_size: int = PAGE_SIZE,
+                    max_pages: int = MAX_PAGES) -> tuple[list[dict], bool]:
+    """
+    Every row of a list, following the `after` cursor. Returns (rows, truncated):
+    `truncated` is True when the page cap was hit with more still to come.
+    Meta answers code 1 when a page is too much data for one reply; the same
+    page is then asked for again in smaller pieces.
+    """
+    out: list[dict] = []
+    seen: set[str] = set()
+    after: str | None = None
+    for _ in range(max_pages):
+        q = {**params, "limit": page_size}
+        if after:
+            q["after"] = after
+        try:
+            body = await _get(client, path, token, q)
+        except MetaError as exc:
+            if exc.code != 1 or page_size <= SMALL_PAGE:
+                raise
+            page_size = SMALL_PAGE
+            body = await _get(client, path, token, {**q, "limit": page_size})
+        for row in body.get("data") or []:
+            if isinstance(row, dict) and row.get("id") and row["id"] not in seen:
+                seen.add(row["id"])
+                out.append(row)
+        paging = body.get("paging") or {}
+        nxt = (paging.get("cursors") or {}).get("after")
+        if not paging.get("next") or not nxt or nxt == after:
+            return out, False
+        after = nxt
+    return out, True
+
+
 async def list_ad_accounts(token: str, client: httpx.AsyncClient | None = None) -> list[dict]:
     """Every ad account the token can see, all pages."""
     own = client is None
     client = client or httpx.AsyncClient(timeout=TIMEOUT)
-    out: list[dict] = []
-    seen: set[str] = set()
-    after: str | None = None
     try:
-        for _ in range(MAX_PAGES):
-            params = {"fields": ACCOUNT_FIELDS, "limit": PAGE_SIZE}
-            if after:
-                params["after"] = after
-            body = await _get(client, "me/adaccounts", token, params)
-            for row in body.get("data") or []:
-                if isinstance(row, dict) and row.get("id") and row["id"] not in seen:
-                    seen.add(row["id"])
-                    out.append(row)
-            paging = body.get("paging") or {}
-            nxt = (paging.get("cursors") or {}).get("after")
-            if not paging.get("next") or not nxt or nxt == after:
-                break
-            after = nxt
+        return (await _list_all(client, "me/adaccounts", token, {"fields": ACCOUNT_FIELDS}))[0]
+    finally:
+        if own:
+            await client.aclose()
+
+
+async def list_structure(token: str, account_id: str, client: httpx.AsyncClient | None = None) -> dict:
+    """
+    One account's campaigns, ad sets and ads:
+    {"campaigns": [...], "adsets": [...], "ads": [...], "truncated": ["ads"]}.
+    All three are read before anything is returned, so a failure half-way never
+    looks like "the ads are gone". Meta leaves archived and deleted ones out.
+    """
+    own = client is None
+    client = client or httpx.AsyncClient(timeout=TIMEOUT)
+    out: dict = {"truncated": []}
+    try:
+        for level, params in (("campaigns", {"fields": CAMPAIGN_FIELDS}),
+                              ("adsets", {"fields": ADSET_FIELDS}),
+                              ("ads", {"fields": AD_FIELDS, "thumbnail_width": 160, "thumbnail_height": 160})):
+            rows, cut = await _list_all(client, f"{account_id}/{level}", token, params)
+            out[level] = rows
+            if cut:
+                out["truncated"].append(level)
         return out
     finally:
         if own:

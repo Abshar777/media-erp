@@ -151,3 +151,74 @@ export function utcOffsetLabel(hours: number | null | undefined): string {
   const m = Math.round((abs - h) * 60);
   return `UTC${sign}${h}${m ? `:${String(m).padStart(2, "0")}` : ""}`;
 }
+
+// ── Campaigns, ad sets, ads (phase 3) ────────────────────────────────────────
+
+export type MetaLevel = "campaigns" | "adsets" | "ads";
+export type MetaBucket = "attention" | "active" | "review" | "paused" | "ended";
+
+export interface MetaNode {
+  id: string;
+  name: string;
+  status: { key: string; label: string; bucket: MetaBucket };
+  problems: string[];                   // Meta's reasons for rejecting or flagging it
+  gone: boolean;                        // archived or deleted in Meta
+  created_time: string | null;
+  updated_time: string | null;
+  start_time: string | null;
+  end_time: string | null;
+  objective: string | null;
+  optimization_goal: string | null;
+  budget_type: "daily" | "lifetime" | null;   // null = the budget is set one level up or down
+  budget: number | null;                // whole minor units of the account's currency
+  budget_remaining: number | null;
+  adsets_count: number | null;
+  ads_count: number | null;
+  creative_title: string | null;
+  creative_body: string | null;
+  creative_type: string | null;
+  thumbnail_url: string | null;
+}
+
+export interface MetaLevelPage {
+  level: MetaLevel;
+  account: MetaAccount;
+  trail: (MetaNode & { level: "campaign" | "adset" })[];
+  sync: {
+    synced_at: string | null;
+    counts: Record<MetaLevel, number> | null;
+    truncated: MetaLevel[];
+    error: string | null;
+    syncing: boolean;
+  };
+  items: MetaNode[];
+  summary: Record<MetaBucket | "gone" | "total", number>;
+  total: number;
+  page: number;
+  pages: number;
+}
+
+/** The campaigns of an account, a campaign's ad sets, or an ad set's ads. Asks again every 3 s while Meta is being read. */
+export function useMetaLevel(level: MetaLevel, parentId: string, params: { q: string; bucket: string; page: number }) {
+  const path = level === "campaigns" ? `/meta/accounts/${parentId}/campaigns`
+    : level === "adsets" ? `/meta/campaigns/${parentId}/adsets` : `/meta/adsets/${parentId}/ads`;
+  return useQuery<MetaLevelPage>({
+    queryKey: ["meta", "level", level, parentId, params],
+    queryFn: async () => (await api.get(path, { params })).data.data,
+    // Keep the rows while typing or paging, never across to another level.
+    placeholderData: (prev, q) => (q?.queryKey[2] === level && q?.queryKey[3] === parentId ? prev : undefined),
+    refetchInterval: (q) => (q.state.data?.sync.syncing ? 3_000 : false),
+    staleTime: 30_000,
+    retry: (count, e) => ![400, 403, 404].includes(statusOf(e) ?? 0) && count < 2,
+  });
+}
+
+export const useSyncMetaAccount = (accountId: string) =>
+  useMetaMutation<void>(async () => (await api.post(`/meta/accounts/${accountId}/sync`)).data,
+    "Reading campaigns from Meta…", "Couldn't start reading from Meta");
+
+/** "OUTCOME_LEADS" → "Leads", "LANDING_PAGE_VIEWS" → "Landing page views". */
+export function metaWords(raw: string | null | undefined): string {
+  const s = (raw ?? "").replace(/^OUTCOME_/, "").replace(/_/g, " ").toLowerCase();
+  return s ? s[0].toUpperCase() + s.slice(1) : "—";
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Landmark, Loader2, Lock, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -191,6 +192,7 @@ function AccountRow({ a, onOpen }: { a: MetaAccount; onOpen: () => void }) {
             <span className="font-mono">{a.number}</span>{a.business.name ? ` · ${a.business.name}` : ""}
           </span>
         </button>
+        <Link href={`/meta-accounts/${a.id}`} aria-label={`Campaigns in ${a.name}`} className="text-xs font-medium text-primary hover:underline">Campaigns</Link>
       </th>
       <td className="px-4 py-2.5">
         <MetaStatusChip account={a} />
