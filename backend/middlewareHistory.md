@@ -83,3 +83,6 @@ Always use `app.dependency_overrides[get_db] = fn` — never `patch()` on a `Dep
 ### My Wallet — GET /api/v1/wallet (2026-11-04)
 - **Chain:** `get_current_user` only — open to every signed-in user, no `require_permission`; the email asked for is always the signed-in user's own, never one from the request. A Super Admin's impersonation token is the other person's own, so the server can't tell it apart: the frontend doesn't ask while `originalAuth` is set.
 
+
+### Meta ad accounts — /api/v1/meta/* (2026-12-22)
+- **Chain:** `get_current_user`, then the service's own check on every route — never sign-in alone. View / sync: `can_view` = Super Admin, Admin, Coordinator, or a role with `meta_accounts.view` (new module in `models/role.py` `MODULES`). Connect / disconnect: `is_super_admin` only (system role "Super Admin"). Refusals are `error_response(…, 403)`, not an exception.

@@ -596,3 +596,10 @@ end-to-end, not just "the socket reconnects."
 - `components/wallet/WalletCard.tsx`: the dashboard's first card — this month's headline figure, credited / deducted / paid, days of pay lost; links to /wallet; nothing at all when there is no wallet (no HRMS record, not linked, viewing as someone).
 - Sidebar: "My Wallet" (`WalletCards`), no module — everyone. Overview: the card under the greeting, before the ad-reports banner and the KPI cards; not while viewing somebody else's overview.
 
+
+### Meta Accounts (2026-12-22)
+- `app/(dashboard)/meta-accounts/page.tsx`: "Meta Accounts" — the connection card, four tiles (ad accounts / active / need attention / amount spent per currency; the first three filter the list), search, a table from `sm` up and cards on a phone, a "no access" notice on 403.
+- `components/meta-accounts/MetaConnectionCard.tsx`: connected or not, by whom, last read; Sync now; for a Super Admin the token form (password field, tested on submit), Replace token and a two-step Disconnect. Shows Meta's warnings.
+- `components/meta-accounts/MetaAccountDetail.tsx`: one account in the house `ModalShell` — money (spent, cap, left before the cap, bill due, paid by), account (business, time zone, created, last read), link to Ads Manager.
+- `components/meta-accounts/MetaStatusChip.tsx`: status chip with an icon (ok / attention / closed / no longer shared).
+- Sidebar: "Meta Accounts" (`Landmark`) — admin roles or `meta_accounts.view`. `types/role.ts`: module `meta_accounts` ("Meta Ad Accounts").

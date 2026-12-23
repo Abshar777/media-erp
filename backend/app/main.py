@@ -72,6 +72,7 @@ from app.routers import task_presets as task_presets_router
 from app.routers import task_projects as task_projects_router
 from app.routers import auto_approve as auto_approve_router
 from app.routers import standin as standin_router
+from app.routers import meta_accounts as meta_accounts_router
 from app.routers import wallet as wallet_router
 from app.middleware.rate_limit import RateLimitMiddleware
 from app.utils.response import success_response
@@ -144,6 +145,13 @@ async def lifespan(app: FastAPI):
     from app.services.ad_report_service import start_ad_report_scheduler
     threading.Thread(target=start_ad_report_scheduler, daemon=True, name="ad-report-scheduler").start()
     logger.info("Ad report reminder scheduler started")
+
+    # Meta ad accounts — re-read from Meta every META_SYNC_MINUTES. Does nothing
+    # until a Super Admin has connected Meta. Each sync is claimed atomically, so
+    # several workers never call Meta twice (see services/meta_accounts_service.py).
+    from app.services.meta_accounts_service import start_meta_accounts_scheduler
+    threading.Thread(target=start_meta_accounts_scheduler, daemon=True, name="meta-accounts-scheduler").start()
+    logger.info("Meta ad account scheduler started")
     yield
     auto_approve_task.cancel()
     await close_db()
@@ -219,6 +227,7 @@ app.include_router(task_presets_router.router)
 app.include_router(task_projects_router.router)
 app.include_router(auto_approve_router.router)
 app.include_router(standin_router.router)
+app.include_router(meta_accounts_router.router)
 # My Wallet, from the HRMS (2026-11-04) — everyone's own.
 app.include_router(wallet_router.router)
 

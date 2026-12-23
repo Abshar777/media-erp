@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import {
   BarChart2,
   BarChart3,
+  Landmark,
   Building2,
   Cable,
   CalendarDays,
@@ -64,6 +65,8 @@ const NAV_ITEMS = [
   { label: "Projects",      href: "/projects",       icon: Kanban,          module: "projects" },
   { label: "Media Schedule", href: "/media-schedule", icon: CalendarClock },
   { label: "Ad Reports",    href: "/ad-reports",     icon: BarChart3 },
+  // Meta ad accounts read straight from Meta (2026-12-22) — admin roles, or a role given meta_accounts.view.
+  { label: "Meta Accounts", href: "/meta-accounts",  icon: Landmark },
   { label: "Teams",         href: "/teams",          icon: UsersRound,      module: "teams" },
   { label: "Leader Desk",   href: "/leader",         icon: ClipboardCheck },
   { label: "Verifications", href: "/verify",         icon: ShieldCheck },
@@ -215,13 +218,17 @@ function SidebarContent({
   const showAdReports = !!adToday?.visible;
   const adBadge = adToday?.my_due_count ?? 0;
 
+  // Meta Accounts: balances and how an account is paid for are not for everyone.
+  const showMetaAccounts = isElevated || hasPermission("meta_accounts", "view");
+
   // Filter nav items the user can see
   const visibleNav = NAV_ITEMS.filter((item) =>
     !item.hidden &&
     (!item.module || hasPermission(item.module, "view")) &&
     (item.href !== "/leader" || showLeaderDesk) &&
     (item.href !== "/performance" || showPerformance) &&
-    (item.href !== "/ad-reports" || showAdReports)
+    (item.href !== "/ad-reports" || showAdReports) &&
+    (item.href !== "/meta-accounts" || showMetaAccounts)
   );
   const visibleBottom = BOTTOM_ITEMS.filter((item) =>
     !item.hidden &&

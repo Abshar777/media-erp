@@ -36,6 +36,7 @@ export const MODULES = [
   "clients",
   "pipeline",
   "fund_requests",
+  "meta_accounts",
 ] as const;
 
 export type ModuleKey = (typeof MODULES)[number];
@@ -63,6 +64,7 @@ export const MODULE_LABELS: Record<ModuleKey, string> = {
   clients:      "Clients",
   pipeline:     "Pipelines",
   fund_requests: "Fund Requests",
+  meta_accounts: "Meta Ad Accounts",
 };
 
 export function emptyPermissions(): Record<string, ModulePermissions> {

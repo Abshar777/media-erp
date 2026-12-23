@@ -235,3 +235,16 @@ Marks all notifications for the user as read.
 | `ai_queries` | NL query + pipeline + result + explanation | `(user_id, created_at)` |
 | `notifications` | Sync success/error events | `(user_id, created_at)`, `(user_id, read)` |
 | `reports` | Saved report configs | `(user_id, created_at)` |
+| `meta_connection` | The company's Meta connection: encrypted system-user token, status, last sync, sync claim | single document `_id: "default"` |
+| `meta_ad_accounts` | Ad accounts read from Meta (status, currency, spend, cap, bill due, funding) | `account_id` unique |
+| `meta_sync_runs` | Outcome of each read from Meta | `started_at` (90-day TTL) |
+
+### Meta ad accounts (2026-12-22) — `/api/v1/meta`
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| GET | `/meta/connection` | admin roles / `meta_accounts.view` | Is Meta connected, by whom, last sync. Never the token. |
+| PUT | `/meta/connection` | Super Admin | Paste the system-user token: tested against Meta, stored encrypted, accounts read at once |
+| DELETE | `/meta/connection` | Super Admin | Forget the token (accounts already read stay) |
+| POST | `/meta/sync` | admin roles / `meta_accounts.view` | Read the accounts from Meta now (once a minute at most) |
+| GET | `/meta/accounts` | admin roles / `meta_accounts.view` | Every ad account + summary (`?q=`, `?tone=ok|attention|closed|gone`) |
+| GET | `/meta/accounts/{id}` | admin roles / `meta_accounts.view` | One ad account (`act_N` or `N`) |

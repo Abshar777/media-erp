@@ -23,6 +23,9 @@ MODULES = [
     "clients",
     "pipeline",
     "fund_requests",
+    # Meta ad accounts (2026-12-22): view = see the accounts, their spend, balance and
+    # how they are paid for. Admin roles see them regardless; nobody else by default.
+    "meta_accounts",
 ]
 
 ACTIONS = ["view", "create", "edit", "delete", "export"]

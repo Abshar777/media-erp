@@ -122,3 +122,9 @@
 - **Query key:** `["wallet", month]` (staleTime 1 min, no retry)
 - **Purpose:** your own month from the HRMS — the `Wallet` in `types/wallet.ts` (days, reconcile, items, commission, payments, totals, finance). `walletThisMonth()` is this month in Dubai (the HRMS's months). `useViewingAsSomeoneElse()` is true while impersonating; the wallet isn't asked for then.
 
+
+### Meta ad accounts (2026-12-22)
+- **File:** `hooks/useMetaAccounts.ts`
+- **Hooks:** `useMetaConnection()` → GET /meta/connection (`["meta","connection"]`); `useMetaAccounts()` → GET /meta/accounts (`["meta","accounts"]`); `useConnectMeta()` → PUT /meta/connection `{token}`; `useDisconnectMeta()` → DELETE /meta/connection; `useSyncMeta()` → POST /meta/sync. Mutations invalidate `["meta"]`. Queries don't retry a 403.
+- **Helpers:** `metaMoney(minor, currency, offset)` (whole minor units → "₹16,200.32"), `utcOffsetLabel(5.5)` → "UTC+5:30", `statusOf(error)`.
+- **Purpose:** the company's read-only Meta connection and its ad accounts. The token is sent once on connect and never comes back.

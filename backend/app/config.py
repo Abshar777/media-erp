@@ -113,6 +113,18 @@ class Settings(BaseSettings):
     facebook_redirect_uri: str = ""         # auto-derived if empty
     facebook_pages_redirect_uri: str = ""   # auto-derived if empty
 
+    # ── Meta ad accounts (company connection, read-only — services/meta_accounts_service.py)
+    # The token itself is never an env var: a Super Admin pastes the Business
+    # Manager system-user token on the Meta accounts page and it is stored
+    # encrypted. These two only say which Meta API to talk to.
+    #   META_GRAPH_VERSION — Marketing API versions expire about a year after
+    #     release (v21.0 expired 2025-09-09); raise this when Meta retires one.
+    #   META_GRAPH_BASE_URL — only ever changed to point tests / a local
+    #     stand-in at something that is not Meta.
+    meta_graph_version: str = "v27.0"
+    meta_graph_base_url: str = "https://graph.facebook.com"
+    meta_sync_minutes: int = 60          # how often ad accounts are re-read
+
     # ── Instagram ─────────────────────────────────────────────────────────────
     instagram_redirect_uri: str = ""        # auto-derived if empty
     instagram_app_id: str = ""
