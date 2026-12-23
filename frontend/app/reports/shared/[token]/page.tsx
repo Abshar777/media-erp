@@ -10,6 +10,7 @@ import {
   Lock,
   TrendingUp,
 } from "lucide-react";
+import { DemoNotice } from "@/components/shared/DemoNotice";
 import { useSharedReport } from "@/hooks/useReports";
 import { DataTable } from "@/components/reports/DataTable";
 import { kpiContainerVariants, kpiCardVariants } from "@/lib/animations";
@@ -32,6 +33,7 @@ export default function SharedReportPage({ params }: { params: Promise<{ token: 
 
   return (
     <div className="min-h-screen bg-background">
+      <DemoNotice />
       {/* Header bar */}
       <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">

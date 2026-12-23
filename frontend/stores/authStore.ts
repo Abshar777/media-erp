@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { User } from "@/types/user";
 import { clearAuthCookie } from "@/lib/authCookie";
+import { inDemo, isDemoToken } from "@/lib/demo";
 
 interface OriginalAuth {
   user: User;
@@ -30,6 +31,8 @@ export const useAuthStore = create<AuthState>()(
       originalAuth: null,
 
       setAuth(user, accessToken, refreshToken) {
+        // Between the demo and the live system: "exit impersonation" must not lead back to the other one.
+        if (inDemo() !== isDemoToken(accessToken)) set({ originalAuth: null });
         if (isBrowser) {
           localStorage.setItem("access_token", accessToken);
           localStorage.setItem("refresh_token", refreshToken);

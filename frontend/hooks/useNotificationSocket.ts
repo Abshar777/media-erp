@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { refreshAccessToken } from "@/lib/axios";
+import { apiBase } from "@/lib/demo";
 import type { NotificationsData } from "@/types/notification";
 import { showDesktopNotification } from "@/lib/browserNotifications";
 
@@ -38,7 +39,7 @@ export function useNotificationSocket(currentUserId: string | null) {
       const origin =
         process.env.NEXT_PUBLIC_WS_URL?.replace(/\/+$/, "") || window.location.origin;
       const ws = new WebSocket(
-        `${origin.replace(/^http/, "ws")}/api/v1/chat/ws?token=${encodeURIComponent(token)}`
+        `${origin.replace(/^http/, "ws")}${apiBase()}/chat/ws?token=${encodeURIComponent(token)}`
       );
       wsRef.current = ws;
 

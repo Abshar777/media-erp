@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { redirectAfterLogin } from "@/lib/redirectTo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { inDemo } from "@/lib/demo";
 import api from "@/lib/axios";
 import { useAuthStore } from "@/stores/authStore";
 import type { AuthResponse, User } from "@/types/user";
@@ -32,7 +33,10 @@ export function useLogin() {
       return data.data;
     },
     onSuccess(data) {
+      const wasDemo = inDemo();
       setAuth(data.user, data.access_token, data.refresh_token);
+      // From the demo to the live system: a fresh page, so nothing loaded from one is shown in the other.
+      if (wasDemo) return window.location.replace(redirectAfterLogin());
       toast.success("Welcome back!");
       // The route guard records where it turned you away from; go back there
       // rather than to the dashboard, which is not where you were headed.

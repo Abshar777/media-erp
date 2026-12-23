@@ -456,6 +456,7 @@ async def admin_list_conversations(
 
     # Group messages by the canonical (sorted) pair key so each chat appears once
     pipeline = [
+        {"$match": {"to_user_id": {"$gt": ""}}},          # group messages have no pair
         {"$sort": {"created_at": -1}},
         {
             "$addFields": {

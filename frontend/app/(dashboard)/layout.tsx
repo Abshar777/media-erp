@@ -13,6 +13,7 @@ import { useNotificationSocket } from "@/hooks/useNotificationSocket";
 import { useTaskAssignedSound } from "@/hooks/useTaskAssignedSound";
 import { useOnboardingStatus, useCompleteOnboarding, useStopImpersonation } from "@/hooks/useAuth";
 import { RootPortalHistoryBridge } from "@/components/RootPortalHistoryBridge";
+import { DemoNotice } from "@/components/shared/DemoNotice";
 
 export default function DashboardLayout({
   children,
@@ -75,6 +76,7 @@ export default function DashboardLayout({
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <RootPortalHistoryBridge />
+      <DemoNotice />
       {/* Impersonation banner — full-width amber strip when active */}
       <AnimatePresence>
         {originalAuth && (

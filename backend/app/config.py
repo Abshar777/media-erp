@@ -3,8 +3,12 @@ from pathlib import Path
 from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings
 
+from app.demo.child import is_demo_child
+
 # Resolve .env relative to this file so it works regardless of where uvicorn is launched from >> >>>>
 _ENV_FILE = Path(__file__).parent.parent / ".env"
+# The demo's own copy of this server never reads it (app/demo/inside.py).
+_ENV_FILE = None if is_demo_child() else _ENV_FILE
 
 
 class Settings(BaseSettings):
@@ -32,6 +36,9 @@ class Settings(BaseSettings):
     # how the portal calls here. Blank means those endpoints are off rather
     # than open. Must match the portal's MEDIA_ERP_SSO_SECRET.
     root_erp_secret: str = ""
+
+    # The demo Root's demo opens here (app/demo/inside.py). "off" switches it off.
+    demo_inside: str = ""
 
     # ── Finance (fund requests) ───────────────────────────────────────────────
     # Where a fund request goes: the finance app's signed integration API, as
@@ -197,7 +204,7 @@ class Settings(BaseSettings):
     stripe_price_enterprise_monthly: str = ""
     stripe_price_enterprise_yearly: str = ""
 
-    model_config = {"env_file": str(_ENV_FILE), "case_sensitive": False, "extra": "ignore"}
+    model_config = {"env_file": _ENV_FILE and str(_ENV_FILE), "case_sensitive": False, "extra": "ignore"}
 
     @property
     def web_push_enabled(self) -> bool:

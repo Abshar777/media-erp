@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { apiBase, inDemo } from "@/lib/demo";
 import api from "@/lib/axios";
 import type {
   CampaignsData,
@@ -280,7 +281,8 @@ export function useSharedReport(token: string) {
       // backend's real host never appears in the browser — see lib/axios.ts.
       // (Never reference NEXT_PUBLIC_API_URL here, even conditionally: its
       // literal value gets inlined into the client bundle for every reference.)
-      const res = await fetch(`/api/v1/reports/shared/${token}`);
+      const headers = inDemo() ? { Authorization: `Bearer ${localStorage.getItem("access_token")}` } : undefined;
+      const res = await fetch(`${apiBase()}/reports/shared/${token}`, { headers });
       const json = await res.json();
       if (!res.ok) throw new Error(json.message ?? "Report not found");
       return json.data as { report: SavedReport; data: { data: Record<string, unknown>[]; metrics: string[]; dimensions: string[]; chart_type: string } };

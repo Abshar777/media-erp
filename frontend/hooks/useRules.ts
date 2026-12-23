@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { apiPath } from "@/lib/demo";
 
 // Same-origin (relative) — never reference NEXT_PUBLIC_API_URL here even
 // behind a typeof-window check: Next.js inlines its literal value into the
@@ -12,7 +13,7 @@ function authHeaders() {
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers ?? {}) } });
+  const res = await fetch(`${API}${apiPath(path)}`, { ...init, headers: { ...authHeaders(), ...(init?.headers ?? {}) } });
   const json = await res.json();
   if (!res.ok) throw new Error(json.message ?? "Request failed");
   return json.data as T;

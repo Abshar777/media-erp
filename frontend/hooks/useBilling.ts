@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { apiPath, inDemo, sayDemo } from "@/lib/demo";
 
 // Same-origin (relative) — never reference NEXT_PUBLIC_API_URL here even
 // behind a typeof-window check: Next.js inlines its literal value into the
@@ -13,7 +14,7 @@ function authHeaders() {
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const base = API.replace(/\/api\/v1$/, "");
-  const res = await fetch(`${base}${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers ?? {}) } });
+  const res = await fetch(`${base}${apiPath(path)}`, { ...init, headers: { ...authHeaders(), ...(init?.headers ?? {}) } });
   const json = await res.json();
   if (!res.ok) throw new Error(json.message ?? "Request failed");
   return json.data as T;
@@ -101,7 +102,9 @@ export function useCreateCheckout() {
         body: JSON.stringify(body),
       }),
     onSuccess: (data) => {
-      if (data.demo_mode) {
+      if (inDemo()) {
+        sayDemo();
+      } else if (data.demo_mode) {
         toast.info("Demo mode: configure STRIPE_SECRET_KEY in .env to enable live payments");
       } else if (data.checkout_url) {
         window.location.href = data.checkout_url;
@@ -119,7 +122,9 @@ export function useCreatePortal() {
         body: JSON.stringify({}),
       }),
     onSuccess: (data) => {
-      if (data.demo_mode) {
+      if (inDemo()) {
+        sayDemo();
+      } else if (data.demo_mode) {
         toast.info("Demo mode: configure Stripe to access billing portal");
       } else if (data.portal_url) {
         window.location.href = data.portal_url;

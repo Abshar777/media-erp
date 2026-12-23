@@ -3,6 +3,7 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { apiBase } from "@/lib/demo";
 import api, { refreshAccessToken } from "@/lib/axios";
 import type {
   ChatAttachment,
@@ -237,7 +238,7 @@ export function useExportGroupReportPdf() {
       period?: ReportPeriod;
     }) => {
       const token = localStorage.getItem("access_token");
-      const res = await fetch(`/api/v1/chat/groups/${groupId}/report/export/pdf?period=${period}`, {
+      const res = await fetch(`${apiBase()}/chat/groups/${groupId}/report/export/pdf?period=${period}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) {
@@ -318,7 +319,7 @@ export function useChatSocket(currentUserId: string | null) {
       process.env.NEXT_PUBLIC_WS_URL?.replace(/\/+$/, "") ||
       window.location.origin;
     const wsBase = wsOrigin.replace(/^http/, "ws");
-    const ws = new WebSocket(`${wsBase}/api/v1/chat/ws?token=${encodeURIComponent(token)}`);
+    const ws = new WebSocket(`${wsBase}${apiBase()}/chat/ws?token=${encodeURIComponent(token)}`);
     wsRef.current = ws;
 
     ws.onmessage = (evt) => {

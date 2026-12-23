@@ -145,8 +145,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
         path = request.url.path
 
-        # Skip non-API paths (uploads, WebSocket, docs)
-        if not path.startswith("/api/v1/") or path.startswith("/api/v1/chat/ws"):
+        # Skip non-API paths (uploads, WebSocket, docs), and the demo: its visitors must not use up anybody's budget
+        if not path.startswith("/api/v1/") or path.startswith(("/api/v1/chat/ws", "/api/v1/in-demo/")):
             return await call_next(request)
 
         redis = self._get_redis()

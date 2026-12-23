@@ -35,6 +35,7 @@ import { useAuthStore } from "@/stores/authStore";
 import PageHeader from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { demoCalendar, inDemo, localKey } from "@/lib/demo";
 import { SelectField } from "@/components/ui/select-field";
 import { fmtDate as fmtDateIST } from "@/lib/datetime";
 
@@ -111,11 +112,14 @@ function genId() {
 
 function loadLS<T>(key: string): T[] {
   if (typeof window === "undefined") return [];
-  try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; }
+  try {
+    const kept = localStorage.getItem(localKey(key));
+    return kept === null && inDemo() ? (demoCalendar(key) as T[]) : JSON.parse(kept || "[]");
+  } catch { return []; }
 }
 
 function saveLS<T>(key: string, data: T[]) {
-  localStorage.setItem(key, JSON.stringify(data));
+  localStorage.setItem(localKey(key), JSON.stringify(data));
 }
 
 const INPUT_CLS =

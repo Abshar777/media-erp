@@ -22,6 +22,7 @@ import time
 import httpx
 
 from app.config import settings
+from app.demo.child import is_demo_child
 
 _TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 
@@ -46,6 +47,8 @@ class FinanceError(Exception):
 
 
 def configured() -> bool:
+    if is_demo_child():
+        return True
     return all([
         settings.finance_api_url,
         settings.finance_client_id,
@@ -75,6 +78,8 @@ def _origin() -> str:
 
 
 def _post(path: str, payload: dict):
+    if is_demo_child():                 # nobody is asked: a request simply waits, as one does in real life
+        return [] if path.endswith("/status") else {"id": f"demo-{payload.get('externalId')}"}
     if not configured():
         raise FinanceNotConfigured("Finance is not configured on this server (FINANCE_* settings)")
 

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { inDemo, sayDemo } from "@/lib/demo";
 import api from "@/lib/axios";
 import type {
   Connector,
@@ -97,6 +98,7 @@ export function useStartOAuth() {
       platform: string;
       connectorId: string;
     }) => {
+      if (inDemo()) return "";
       const { data } = await api.get<{
         success: boolean;
         data: { auth_url: string };
@@ -104,6 +106,7 @@ export function useStartOAuth() {
       return data.data.auth_url;
     },
     onSuccess(url) {
+      if (!url) return sayDemo();
       window.location.href = url;
     },
     onError(err: unknown) {

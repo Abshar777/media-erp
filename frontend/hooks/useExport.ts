@@ -1,3 +1,5 @@
+import { apiPath } from "@/lib/demo";
+
 // Same-origin (relative) — never reference NEXT_PUBLIC_API_URL here even
 // behind a typeof-window check: Next.js inlines its literal value into the
 // client bundle for every reference regardless of reachability. See lib/axios.ts.
@@ -13,7 +15,7 @@ export interface ExportParams {
 
 async function triggerDownload(url: string, filename: string): Promise<void> {
   const token = localStorage.getItem("access_token");
-  const res = await fetch(url, {
+  const res = await fetch(apiPath(url), {
     headers: { Authorization: `Bearer ${token}` },
   });
 

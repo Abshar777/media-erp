@@ -41,3 +41,8 @@
 | 5.2 | Overview page | ⬜ |
 
 ---
+
+### The demo inside (2026-12-23)
+- **Files:** `lib/demo.ts` (is this a demo sign-in, and where its calls go), `components/shared/DemoNotice.tsx` (the amber line; stops links to other sites), `app/(auth)/sso/page.tsx` (`?demo=1`).
+- **Rule:** never write `/api/v1/…` straight into a fetch, socket or download. Use `api` (lib/axios), or `apiBase()` / `apiPath()` from `lib/demo.ts`, or the demo asks the live system and is refused.
+- **Also:** signing in always goes to the live system; push is off in the demo; the media calendar's meetings and shoots are kept under `demo-` keys; connecting a platform and paying say it is a demo.

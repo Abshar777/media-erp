@@ -253,3 +253,14 @@ Marks all notifications for the user as read.
 | GET | `/meta/accounts/{id}/campaigns` | admin roles / `meta_accounts.view` | Its campaigns (`?q=`, `?bucket=attention|active|review|paused|ended|gone`, `?page=`) |
 | GET | `/meta/campaigns/{id}/adsets` | admin roles / `meta_accounts.view` | A campaign's ad sets (same filters) |
 | GET | `/meta/adsets/{id}/ads` | admin roles / `meta_accounts.view` | An ad set's ads (same filters) |
+
+
+### The demo inside (2026-12-23)
+- **What:** somebody signed in to Root's demo opens Media ERP and gets the real app as Super Admin on made-up data. Code: `app/demo/`.
+- **How:** Root opens `/sso?demo=1&token=…`. The site sends that pass, and everything after it, to `/api/v1/in-demo/*`. The live server starts a second copy of itself on the first valid pass (loopback only, its own throwaway mongod, allow-listed settings, no Celery or Redis, no way out to other hosts) and hands requests on. It stops after 30 idle minutes, is rebuilt after 12 h (24 h at most) and dies with the server.
+- **Apart both ways:** the live API refuses a demo pass or sign-in; the demo refuses live ones. A pass works once.
+- **Not in the demo:** `/service/*`, `/webhooks/*`, connector callbacks and the billing webhook answer 404. Email is only logged; push is off; files stay in the demo's own folder.
+- **Settings:** none needed (the key is made from the secret shared with Root). `DEMO_INSIDE=off` turns it off.
+- **Needs:** `mongod` on the machine, or it is fetched once (checksum checked) into `~/.cache/mongodb-binaries`. Without it only the demo says it cannot start.
+- **Limit:** all server processes on one machine share one demo; two containers or machines behind a load balancer would each have their own.
+- **New feature?** Add its made-up data to `app/demo/seed.py`, then run `backend/scripts/demo-check.sh`.

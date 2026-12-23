@@ -65,6 +65,9 @@ class OnboardingCompleteBody(BaseModel):
 from app.database import get_db
 from app.middleware.auth import get_current_user
 from app.config import settings
+from app.demo.child import is_demo_child
+from app.demo.inside import is_demo_pass
+from app.demo.session import demo_sign_in
 from app.schemas.auth import (
     ForgotPasswordRequest,
     LoginRequest,
@@ -411,6 +414,14 @@ async def sso_login(body: SsoLoginRequest, db: AsyncIOMotorDatabase = Depends(ge
     # Unset means unavailable, never a default host. Falling back to localhost
     # in production means asking whatever happens to be listening there to
     # vouch for the token, which is the whole of the check.
+    if is_demo_child():
+        user = await demo_sign_in(body.ssoToken, db)
+        if not user:
+            return error_response("This demo link was already used, or is too old. Open it again from Root.", 401)
+        return success_response(await _token_payload(user, db), "Signed in to the demo")
+    if is_demo_pass(body.ssoToken):
+        return error_response("Invalid or expired SSO token", 401)
+
     root_erp_url = (settings.root_erp_api_url or "").rstrip("/")
     if not root_erp_url:
         return error_response(

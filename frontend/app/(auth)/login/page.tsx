@@ -13,6 +13,7 @@ import { useLogin } from "@/hooks/useAuth";
 import { useAuthStore } from "@/stores/authStore";
 import api from "@/lib/axios";
 import { redirectAfterLogin } from "@/lib/redirectTo";
+import { inDemo } from "@/lib/demo";
 
 const schema = z.object({
   email:    z.string().email("Invalid email address"),
@@ -52,8 +53,10 @@ export default function LoginPage() {
            * rehydrates the store. The tokens were there, the flag was false,
            * and the layout sent the person back here having just signed in.
            */
+          const wasDemo = inDemo();
           setAuth(user, access_token, refresh_token);
-          router.replace(redirectAfterLogin());
+          if (wasDemo) window.location.replace(redirectAfterLogin());
+          else router.replace(redirectAfterLogin());
         } else {
           setSsoLoading(false);
           setSsoError("SSO login failed. Please sign in manually.");

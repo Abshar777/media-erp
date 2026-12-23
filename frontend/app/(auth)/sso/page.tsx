@@ -4,7 +4,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, ArrowRight } from "lucide-react";
-import api from "@/lib/axios";
+import axios from "axios";
+import { DEMO_BASE, LIVE_BASE, clearDemoLeftovers, inDemo } from "@/lib/demo";
 import { useAuthStore } from "@/stores/authStore";
 import { redirectAfterLogin } from "@/lib/redirectTo";
 
@@ -29,7 +30,10 @@ function Redeem() {
   // `token` is what the portal sends; `sso` is what this application's own
   // login page has always accepted. Both are read so neither link breaks.
   const token = params.get("token") ?? params.get("sso");
+  // From Root's demo: signed in to the demo inside the API, never to the live system (lib/demo.ts).
+  const demo = params.get("demo") === "1";
   const [error, setError] = useState<string | null>(null);
+  const [demoStarting, setDemoStarting] = useState(false);
   const setAuth = useAuthStore((s) => s.setAuth);
 
   /*
@@ -46,13 +50,32 @@ function Redeem() {
     tried.current = true;
 
     if (!token) {
-      setError("This sign-in link has no token in it. Open Media ERP from the portal again.");
+      setError(demo ? "The demo has closed. Open it again from the portal." : "This sign-in link has no token in it. Open Media ERP from the portal again.");
       return;
     }
 
+    const wasDemo = inDemo();
+    // Named here, not left to the sign-in this browser still holds: it may be the other kind.
+    const signIn = async (tries: number) => {
+      try {
+        return await axios.post(`${demo ? DEMO_BASE : LIVE_BASE}/auth/sso-login`, { ssoToken: token }, {
+          timeout: demo ? 60_000 : 30_000,
+          headers: demo ? { Authorization: `Bearer ${token}` } : {},
+        });
+      } catch (err) {
+        // The first visitor of the day waits for the demo to start.
+        if (demo && tries > 0 && axios.isAxiosError(err) && err.response?.status === 503) {
+          setDemoStarting(true);
+          await new Promise((r) => setTimeout(r, 3000));
+          return signIn(tries - 1);
+        }
+        throw err;
+      }
+    };
+
     void (async () => {
       try {
-        const res = await api.post("/auth/sso-login", { ssoToken: token });
+        const res = await signIn(20);
         const { access_token, refresh_token, user } = res.data?.data ?? res.data ?? {};
         if (!access_token) {
           setError("That sign-in could not be completed. Open Media ERP from the portal again.");
@@ -69,6 +92,12 @@ function Redeem() {
          * person straight back to /login having just signed them in.
          */
         setAuth(user, access_token, refresh_token);
+        // Between the live system and the demo: a fresh page, so nothing loaded from one is shown in the other.
+        if (demo || wasDemo) {
+          clearDemoLeftovers();
+          window.location.replace(redirectAfterLogin());
+          return;
+        }
         // replace, not push: the address holds a spent token, and Back should
         // not return to a page that will now refuse.
         router.replace(redirectAfterLogin());
@@ -84,7 +113,7 @@ function Redeem() {
         setError(message);
       }
     })();
-  }, [token, router, setAuth]);
+  }, [token, demo, router, setAuth]);
 
   if (error) {
     return (
@@ -114,7 +143,7 @@ function Redeem() {
         style={{ borderTopColor: BLUE }}
       />
       <p style={{ fontSize: 13, color: "rgba(255,255,255,0.55)" }}>
-        Signing you in via Root ERP…
+        {demoStarting ? "Getting the demo ready…" : "Signing you in via Root ERP…"}
       </p>
     </div>
   );

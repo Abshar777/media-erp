@@ -14,6 +14,7 @@
 
 import type { NotificationType } from "@/types/notification";
 import { getAudioContext } from "@/lib/taskSound";
+import { inDemo } from "@/lib/demo";
 
 /** Types worth interrupting someone for. Everything else stays in the bell. */
 const ALERT_TYPES = new Set<string>([
@@ -165,6 +166,7 @@ function urlBase64ToUint8Array(base64: string): Uint8Array {
 export function pushSupported(): boolean {
   return (
     typeof window !== "undefined" &&
+    !inDemo() &&              // the demo sends no pushes
     "serviceWorker" in navigator &&
     "PushManager" in window
   );

@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
+from app.demo.child import PREFIX as DEMO_PREFIX, is_demo_child, uploads_dir
 from app.database import connect_db, close_db, create_indexes
 
 logger = logging.getLogger(__name__)
@@ -82,6 +83,12 @@ from app.utils.response import success_response
 async def lifespan(app: FastAPI):
     await connect_db()
     await create_indexes()
+    if is_demo_child():                 # made-up data, and none of the schedulers below
+        from app.database import get_db as _demo_db
+        from app.demo.seed import seed
+        await seed(_demo_db())
+        yield
+        return
     # Task projects (the optional "Project" picker): add any seeded one missing.
     from app.database import get_db as _get_db
     from app.services.task_project_service import ensure_seed
@@ -176,7 +183,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.add_middleware(RateLimitMiddleware)
+if is_demo_child():
+    from app.demo.session import DemoGuard
+    app.add_middleware(DemoGuard)
+else:
+    app.add_middleware(RateLimitMiddleware)
+    # The demo Root's demo opens here: everything under this address goes to its own copy of this server.
+    from app.demo.inside import DemoDoor
+    app.mount(DEMO_PREFIX, DemoDoor())
 
 
 app.include_router(auth_router.router)
@@ -233,8 +247,7 @@ app.include_router(wallet_router.router)
 
 # Serve uploaded files at /uploads/<filename>
 # These are publicly reachable via ngrok so Instagram can fetch images.
-_UPLOADS_DIR = Path(__file__).parent.parent / "uploads"
-_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+_UPLOADS_DIR = uploads_dir()
 app.mount("/uploads", StaticFiles(directory=str(_UPLOADS_DIR)), name="uploads")
 
 

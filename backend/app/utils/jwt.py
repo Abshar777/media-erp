@@ -1,8 +1,11 @@
 from datetime import datetime, timedelta, timezone
 from jose import jwt, JWTError  # noqa: F401 — re-exported for callers
 from app.config import settings
+from app.demo.child import is_demo_child
 
 _ALG = settings.jwt_algorithm
+# The website sends everything to the demo when its sign-in says so (frontend/lib/demo.ts).
+_MARK = {"demo": True} if is_demo_child() else {}
 
 
 def create_access_token(user_id: str, role_id: str = "") -> str:
@@ -10,7 +13,7 @@ def create_access_token(user_id: str, role_id: str = "") -> str:
         minutes=settings.access_token_expire_minutes
     )
     return jwt.encode(
-        {"sub": user_id, "role_id": role_id, "exp": expire, "type": "access"},
+        {"sub": user_id, "role_id": role_id, "exp": expire, "type": "access", **_MARK},
         settings.jwt_secret_key,
         algorithm=_ALG,
     )
@@ -21,7 +24,7 @@ def create_refresh_token(user_id: str) -> str:
         days=settings.refresh_token_expire_days
     )
     return jwt.encode(
-        {"sub": user_id, "exp": expire, "type": "refresh"},
+        {"sub": user_id, "exp": expire, "type": "refresh", **_MARK},
         settings.jwt_secret_key,
         algorithm=_ALG,
     )

@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from app.middleware.auth import get_current_user
 from app.config import settings
+from app.demo.child import ISSUED, is_demo_child, uploads_dir
 from app.utils.response import success_response, error_response
 from app.utils.storage import upload_bytes, presign_put
 
@@ -30,8 +31,7 @@ MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
 MAX_DIRECT_BYTES = 1024 * 1024 * 1024
 
 # Directory where files are stored — two levels up from this file → repo_root/uploads/
-UPLOAD_DIR = Path(__file__).parent.parent.parent / "uploads"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+UPLOAD_DIR = uploads_dir()
 
 # Max file size: 50 MB
 MAX_SIZE_BYTES = 50 * 1024 * 1024
@@ -189,6 +189,8 @@ async def local_blob_put(key: str, request: Request):
     if len(body) > MAX_DIRECT_BYTES:
         return error_response("File too large (max 1 GB)", status_code=413)
     name = Path(key).name
+    if is_demo_child() and name not in ISSUED:
+        return error_response("Ask for an upload address first", status_code=403)
     dest = UPLOAD_DIR / name
     await run_in_threadpool(_write_file, dest, body)
     return success_response(data={"key": key}, message="Stored")

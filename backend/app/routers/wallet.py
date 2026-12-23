@@ -12,6 +12,7 @@ import re
 
 from fastapi import APIRouter, Depends, Query
 
+from app.demo.child import is_demo_child
 from app.middleware.auth import get_current_user
 from app.services import hrms_client
 from app.utils.response import error_response, success_response
@@ -28,6 +29,9 @@ async def my_wallet(
 ):
     if month and not _MONTH.match(month):
         return error_response("month must be YYYY-MM", 400)
+    if is_demo_child():
+        from app.demo.seed import demo_wallet
+        return success_response(data=demo_wallet(current_user, month), message="Your wallet")
     if not hrms_client.configured():
         return error_response("Media ERP isn't linked to the HRMS yet, so there is no wallet to show.", 503)
     email = str(current_user.get("email") or "").strip().lower()

@@ -606,3 +606,6 @@ end-to-end, not just "the socket reconnects."
 
 ### Inside a Meta ad account (2026-12-23)
 - `app/(dashboard)/meta-accounts/[id]/page.tsx`: campaigns → ad sets → ads, one page; the place is in the address (`?campaign=&adset=`). Breadcrumb, Sync now, status filters, search, paging, Meta's reasons for problems, ad thumbnail with an icon fallback. Linked from the account list and from `MetaAccountDetail`.
+
+### DemoNotice (2026-12-23)
+- `components/shared/DemoNotice.tsx`: no props. Shows on every dashboard page and shared report when the sign-in is a demo one (`lib/demo.ts`), otherwise nothing.

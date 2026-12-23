@@ -36,6 +36,7 @@ passes those URLs through untouched.
 """
 
 import logging
+import mimetypes
 import re
 import secrets
 import time
@@ -44,6 +45,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from app.config import settings
+from app.demo.child import ISSUED, is_demo_child, uploads_dir
 
 logger = logging.getLogger(__name__)
 
@@ -53,9 +55,8 @@ logger = logging.getLogger(__name__)
 _R2_API_HOST_RE = re.compile(r"\.r2\.cloudflarestorage\.com$", re.I)
 _R2_DEV_HOST_RE = re.compile(r"^pub-[0-9a-z]+\.r2\.dev$", re.I)
 
-# Local fallback directory — repo_root/uploads/
-_UPLOAD_DIR = Path(__file__).parent.parent.parent / "uploads"
-_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+# Local fallback directory — repo_root/uploads/ (the demo has its own)
+_UPLOAD_DIR = uploads_dir()
 
 # Lazily-created boto3 client (reused across calls)
 _r2_client = None
@@ -191,6 +192,8 @@ def presign_get(key: str | None, expires: int | None = None) -> str | None:
     call this *after* the authorisation check that decides the caller may read
     it, never before.
     """
+    if is_demo_child() and key and ".." not in key:      # the demo's files are on its own disk
+        return f"{settings.public_base_url}/uploads/{Path(key).name}"
     if not settings.r2_enabled or not key or ".." in key:
         return None
     ttl = expires if expires else settings.r2_get_url_ttl
@@ -318,8 +321,11 @@ def presign_put(
     # ── Local-disk fallback (dev) — PUT lands on the backend's /media/local-blob ─
     base = settings.public_base_url.rstrip("/")
     unique_name = Path(key).name
+    if is_demo_child():
+        ISSUED.add(unique_name)
+    api = "" if is_demo_child() else "/api/v1"
     return {
-        "upload_url": f"{base}/api/v1/media/local-blob/{key}",
+        "upload_url": f"{base}{api}/media/local-blob/{key}",
         "method": "PUT",
         "headers": {"Content-Type": content_type},
         "public_url": f"{base}/uploads/{unique_name}",
@@ -352,6 +358,10 @@ def object_meta(key: str) -> dict | None:
     when it doesn't exist. Use this instead of trusting a client's claims — the
     browser chose the Content-Type when it asked for the upload URL.
     """
+    if is_demo_child() and key and ".." not in key:
+        f = _UPLOAD_DIR / Path(key).name
+        kind = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+        return {"content_type": kind, "size": f.stat().st_size} if f.is_file() else None
     if not settings.r2_enabled or not key or ".." in key:
         return None
     try:

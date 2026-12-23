@@ -89,3 +89,7 @@ Always use `app.dependency_overrides[get_db] = fn` — never `patch()` on a `Dep
 
 ### Meta campaigns, ad sets, ads (2026-12-23)
 - `POST /meta/accounts/{id}/sync`, `GET /meta/accounts/{id}/campaigns`, `/meta/campaigns/{id}/adsets`, `/meta/adsets/{id}/ads`: `get_current_user`, then the same `can_view` check as the ad accounts.
+
+### The demo inside (2026-12-23)
+- **`DemoDoor`** (`app/demo/inside.py`): an ASGI app mounted at `/api/v1/in-demo` on the live server; passes HTTP and the chat socket to the demo. The live rate limit skips it.
+- **`DemoGuard`** (`app/demo/session.py`): only in the demo itself; visitors cannot change the demo admin's account, password, two-factor sign-in or the Super Admin role.

@@ -21,6 +21,7 @@ from email.utils import formatdate, make_msgid
 from typing import Optional
 
 from app.config import settings
+from app.demo.child import is_demo_child
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +98,9 @@ def _send_sync(to: str, subject: str, html_body: str, cfg: Optional[dict] = None
     from_email = (cfg or {}).get("from_email") or settings.mail_from
     from_name  = (cfg or {}).get("from_name")  or settings.mail_from_name
     use_tls    = (cfg or {}).get("use_tls", True) if cfg else True
+
+    if is_demo_child():                 # written down as sent; nothing leaves the demo
+        return _log_email(to, subject, "sent", None, "noreply@brightlane.example", category)
 
     if not username or not password or not from_email:
         _log_email(to, subject, "failed", "Email not configured (no SMTP credentials)", from_email or "", category)
