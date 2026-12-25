@@ -11,7 +11,7 @@ the portal must not expose its roles and its people by default.
 
 import hmac
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Query
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.config import settings
@@ -32,6 +32,7 @@ from app.services.portal_service import (
     provision_from_portal,
     set_user_role_from_portal,
 )
+from app.services.task_facts_service import task_facts_for_portal
 from app.utils.response import error_response, success_response
 
 router = APIRouter(prefix="/api/v1/service", tags=["portal"])
@@ -281,3 +282,21 @@ async def media_watch(
     except PortalError as exc:
         return error_response(exc.message, status_code=exc.status_code)
 
+
+@router.get("/task-facts")
+async def task_facts(
+    start: str = Query("", alias="from"),
+    end: str = Query("", alias="to"),
+    cursor: str = "",
+    limit: int = 100,
+    x_portal_secret: str | None = Header(default=None),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+):
+    """Each task's submissions, approvals and send-backs, by id and moment, for Root's performance system. Read-only."""
+    refused = _guard(x_portal_secret)
+    if refused:
+        return refused
+    try:
+        return success_response(await task_facts_for_portal(db, start, end, cursor, limit), "Task facts")
+    except PortalError as exc:
+        return error_response(exc.message, status_code=exc.status_code)
